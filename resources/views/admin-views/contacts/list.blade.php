@@ -55,9 +55,10 @@
                             <tr>
                                 <th style="width: 5%">{{\App\CPU\translate('SL')}}#</th>
                                 <th style="width: 15%">{{\App\CPU\translate('Name')}}</th>
-                                <th style="width: 15%">{{\App\CPU\translate('mobile_no')}}</th>
+                                <th style="width: 12%">{{\App\CPU\translate('mobile_no')}}</th>
                                 <th style="width: 15%">{{\App\CPU\translate('Email')}}</th>
-                                <th style="width: 40%">{{\App\CPU\translate('Subject')}}</th>
+                                <th style="width: 28%">{{\App\CPU\translate('Subject')}}</th>
+                                <th style="width: 15%">{{\App\CPU\translate('Received_At')}}</th>
                                 <th style="width: 10%">{{\App\CPU\translate('action')}}</th>
                             </tr>
                             </thead>
@@ -66,9 +67,16 @@
                                 <tr>
                                     <td style="width: 5%">{{$contacts->firstItem()+$k}}</td>
                                     <td style="width: 15%">{{$contact['name']}}</td>
-                                    <td style="width: 15%">{{$contact['mobile_number']}}</td>
+                                    <td style="width: 12%">{{$contact['mobile_number']}}</td>
                                     <td style="width: 15%">{{$contact['email']}}</td>
-                                    <td style="width: 40%;">{{$contact['subject']}}</td>
+                                    <td style="width: 28%;">{{$contact['subject']}}</td>
+                                    <td style="width: 15%">
+                                        @if($contact->created_at)
+                                            {{$contact->created_at->format('d M Y, h:i A')}}
+                                        @else
+                                            -
+                                        @endif
+                                    </td>
                                     <td style="width: 10%">
 
                                     

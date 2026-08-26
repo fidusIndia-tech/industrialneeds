@@ -1065,6 +1065,7 @@
   'seller_amount' => 'Seller amount',
   'admin_commission' => 'Admin commission',
   'received_by' => 'Received by',
+  'Received_At' => 'Received At',
   'delivered_by' => 'Delivered by',
   'delivery_charge' => 'Delivery charge',
   'Product has been added to wishlist' => 'Product has been added to wishlist',

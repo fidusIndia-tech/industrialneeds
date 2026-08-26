@@ -89,6 +89,11 @@
                 </div>
             </div>
 
+            {{-- Lead links land on support_section screens, so only show this to admins who have that access. --}}
+            @if(\App\CPU\Helpers::module_permission_check('support_section'))
+                @include('admin-views.partials._dashboard-lead-stats')
+            @endif
+
             <!-- End Stats -->
             <div class="card mb-3">
                 <div class="card-body">

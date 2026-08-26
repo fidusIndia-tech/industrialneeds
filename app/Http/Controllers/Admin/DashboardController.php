@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\CPU\Helpers;
+use App\CPU\LeadManager;
 use App\Http\Controllers\Controller;
 use App\Model\AdminWallet;
 use App\Model\Brand;
@@ -134,7 +136,13 @@ class DashboardController extends Controller
         $data['pending_amount'] = $admin_wallet!=null?$admin_wallet->pending_amount:0;
         $data['total_tax_collected'] = $admin_wallet!=null?$admin_wallet->total_tax_collected:0;
 
-        return view('admin-views.system.dashboard', compact('data', 'inhouse_data', 'seller_data', 'commission_data'));
+        // Inbound leads across all four capture flows, so the dashboard shows the same
+        // enquiries the sales inbox receives by email. See App\CPU\LeadManager.
+        $show_leads = Helpers::module_permission_check('support_section');
+        $lead_counts = $show_leads ? LeadManager::counts() : [];
+        $latest_leads = $show_leads ? LeadManager::latest(10) : collect();
+
+        return view('admin-views.system.dashboard', compact('data', 'inhouse_data', 'seller_data', 'commission_data', 'lead_counts', 'latest_leads'));
     }
 
     public function order_stats(Request $request)

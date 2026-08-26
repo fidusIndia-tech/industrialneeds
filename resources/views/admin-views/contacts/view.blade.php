@@ -62,6 +62,10 @@
                                             <td>{{$contact->email}}</td>
                                         </tr>
                                         <tr>
+                                            <td>{{\App\CPU\translate('Received_At')}}:</td>
+                                            <td>{{$contact->created_at ? $contact->created_at->format('d M Y, h:i A') : '-'}}</td>
+                                        </tr>
+                                        <tr>
                                             <td>{{\App\CPU\translate('messages')}}</td>
                                             <td><p style="font-width:16px;"> {{$contact->message}}</p></td>
                                         </tr>

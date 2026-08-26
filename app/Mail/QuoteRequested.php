@@ -9,7 +9,7 @@ use Illuminate\Queue\SerializesModels;
 
 /**
  * Admin alert when a customer submits a quote request (RFQ MVP, PR 1).
- * Mirrors NewInquiryAlert; sent best-effort (caller wraps in try/catch).
+ * Sent best-effort (caller wraps in try/catch).
  */
 class QuoteRequested extends Mailable
 {

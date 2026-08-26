@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
  * Leads arrive through four independent flows, each with its own table, its own admin
  * screen and its own alert email:
  *
- *   inquiry  -> inquiries    (product enquiry form, App\Mail\NewInquiryAlert)
+ *   inquiry  -> inquiries    (retired product enquiry form; historical rows only)
  *   quote    -> quotes       (RFQ "Request a Quote / Inquire" modal, App\Mail\QuoteRequested)
  *   chat     -> chat_leads   (on-site scripted chatbot, App\Mail\ChatLeadAlert)
  *   contact  -> contacts     (contact / "Quick Quote" form, App\Mail\ContactMessage)

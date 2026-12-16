@@ -33,15 +33,21 @@ class ProductManager
             return $builder;
         }
 
-        $allLongEnough = true;
+        // FULLTEXT can't handle part codes: it splits "SP-0M" / "1.02" on the
+        // punctuation into "SP", "0M", "1", "02", and drops anything shorter
+        // than innodb_ft_min_token_size (3). A required "+SP" can then never
+        // match, so codes like SP-0M returned 0 results even though the product
+        // exists. Any short term or any term containing punctuation goes through
+        // LIKE instead, which matches the code as typed.
+        $fulltextSafe = true;
         foreach ($terms as $t) {
-            if (mb_strlen($t) < 3) { // innodb_ft_min_token_size default
-                $allLongEnough = false;
+            if (mb_strlen($t) < 3 || preg_match('/[^\p{L}\p{N}]/u', $t)) {
+                $fulltextSafe = false;
                 break;
             }
         }
 
-        if ($allLongEnough && self::fulltextAvailable()) {
+        if ($fulltextSafe && self::fulltextAvailable()) {
             $booleanParts = [];
             foreach ($terms as $t) {
                 $clean = trim(preg_replace('/[+\-*"()~<>@]/', ' ', $t));
@@ -57,15 +63,20 @@ class ProductManager
             }
         }
 
+        // Every term must appear in name or product_code (same "all terms
+        // required" rule as the FULLTEXT path). OR-ing terms made
+        // "SP-0M 1.02 40x40" match every product containing "1.02".
         $hasProductCode = \Schema::hasColumn('products', 'product_code');
-        return $builder->where(function ($q) use ($terms, $hasProductCode) {
-            foreach ($terms as $value) {
-                $q->orWhere('name', 'like', "%{$value}%");
+        foreach ($terms as $value) {
+            $like = '%' . addcslashes($value, '%_\\') . '%';
+            $builder->where(function ($q) use ($like, $hasProductCode) {
+                $q->where('name', 'like', $like);
                 if ($hasProductCode) {
-                    $q->orWhere('product_code', 'like', "%{$value}%");
+                    $q->orWhere('product_code', 'like', $like);
                 }
-            }
-        });
+            });
+        }
+        return $builder;
     }
 
     /**

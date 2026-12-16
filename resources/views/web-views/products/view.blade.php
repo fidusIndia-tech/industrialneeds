@@ -640,9 +640,13 @@
                                             for="sorting">
                                             <span
                                                 class="{{Session::get('direction') === "rtl" ? 'ml-2' : 'mr-2'}}">{{\App\CPU\translate('sort_by')}}</span></label>
-                                        @php($cur_sort = $data['sort_by'] ?? 'latest')
+                                        @php($is_search = $data['data_from'] == 'search')
+                                        @php($cur_sort = $data['sort_by'] ?: ($is_search ? '' : 'latest'))
                                         <select style="background: white; appearance: auto;border-radius: 5px;border: 1px solid #cbd5e1;padding:5px;color:#082A45;font-weight:600;"
                                                  onchange="filter(this.value)">
+                                            @if($is_search)
+                                                <option value="" {{ $cur_sort==''?'selected':'' }}>{{\App\CPU\translate('Best_match')}}</option>
+                                            @endif
                                             <option value="latest" {{ $cur_sort=='latest'?'selected':'' }}>{{\App\CPU\translate('Latest')}}</option>
                                             <option
                                                 value="low-high" {{ $cur_sort=='low-high'?'selected':'' }}>{{\App\CPU\translate('Low_to_High')}} {{\App\CPU\translate('Price')}} </option>

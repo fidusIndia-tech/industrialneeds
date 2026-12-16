@@ -57,8 +57,8 @@ class ProductManager
             }
             $boolean = implode(' ', $booleanParts);
             if ($boolean !== '') {
-                return $builder
-                    ->whereRaw('MATCH(name, product_code) AGAINST(? IN BOOLEAN MODE)', [$boolean])
+                $builder->whereRaw('MATCH(name, product_code) AGAINST(? IN BOOLEAN MODE)', [$boolean]);
+                return self::exact_match_first($builder, $name)
                     ->orderByRaw('MATCH(name, product_code) AGAINST(? IN BOOLEAN MODE) DESC', [$boolean]);
             }
         }
@@ -76,7 +76,35 @@ class ProductManager
                 }
             });
         }
-        return $builder;
+        return self::exact_match_first($builder, $name);
+    }
+
+    /**
+     * Order search results so the product whose part number / name IS the query
+     * comes first, then ones that start with it, then the rest. Buyers type a
+     * part number expecting that exact part at the top, not the newest product
+     * that merely contains it.
+     */
+    public static function exact_match_first($builder, $name)
+    {
+        $q = trim((string) $name);
+        if ($q === '') {
+            return $builder;
+        }
+        $prefix = addcslashes($q, '%_\\') . '%';
+        $table = $builder->getModel()->getTable();
+
+        if (\Schema::hasColumn('products', 'product_code')) {
+            return $builder->orderByRaw(
+                "CASE WHEN {$table}.product_code = ? OR {$table}.name = ? THEN 0"
+                . " WHEN {$table}.product_code LIKE ? OR {$table}.name LIKE ? THEN 1 ELSE 2 END",
+                [$q, $q, $prefix, $prefix]
+            );
+        }
+        return $builder->orderByRaw(
+            "CASE WHEN {$table}.name = ? THEN 0 WHEN {$table}.name LIKE ? THEN 1 ELSE 2 END",
+            [$q, $prefix]
+        );
     }
 
     /**

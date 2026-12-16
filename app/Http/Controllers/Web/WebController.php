@@ -729,7 +729,15 @@ class WebController extends Controller
             $query = Product::with(['reviews'])->active()->where('discount', '!=', 0);
         }
 
-        if ($request['sort_by'] == 'latest') {
+        if ($request['data_from'] == 'search' && empty($request['sort_by'])) {
+            // No sort chosen on a search: best match first, so typing a part number
+            // puts that exact part at the top. Meilisearch ids are already
+            // relevance-ordered; the DB path is ranked exact > prefix > contains,
+            // newest first within each group.
+            $fetched = $engineIds !== null
+                ? $query
+                : ProductManager::exact_match_first($query, $request['name'])->latest();
+        } elseif ($request['sort_by'] == 'latest') {
             $fetched = $query->latest();
         } elseif ($request['sort_by'] == 'low-high') {
             $fetched = $query->orderBy('unit_price', 'ASC');

@@ -4,6 +4,18 @@
     </IfModule>
     RewriteEngine On
 
+    # SEO: one host only. www.industrialsupply.in served a full copy of the site that
+    # declared itself canonical, so Google could index every page twice.
+    RewriteCond %{HTTP_HOST} ^www\.industrialsupply\.in$ [NC]
+    RewriteRule ^ https://industrialsupply.in%{REQUEST_URI} [L,R=301]
+
+    # SEO: /index.php is the front controller, but requested directly it duplicated the
+    # homepage. THE_REQUEST is the browser's own request line, so the internal rewrite
+    # to index.php further down never matches and this cannot loop. GET only, so no
+    # form or gateway POST is ever turned into a redirect.
+    RewriteCond %{THE_REQUEST} ^GET\s/index\.php[\s?/] [NC]
+    RewriteRule ^index\.php/?(.*)$ /$1 [L,R=301]
+
     # This project runs with the doc root at the project root (index.php lives here),
     # so the framework's private directories sit inside the web root and are reachable
     # unless blocked. storage/logs/laravel.log in particular is a plain-text file of

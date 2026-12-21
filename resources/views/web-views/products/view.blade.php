@@ -1,38 +1,99 @@
 @extends('layouts.front-end.app')
 
-@section('title',ucfirst($data['data_from']).' products')
-
 @php
-    // SEO: a category or brand listing is a distinct page identified entirely by its query
-    // string, but the layout's default canonical is url()->current(), which drops the query.
-    // Every one of the 584 brand/category URLs in sitemap-pages.xml therefore declared a
-    // canonical of bare /products, so Google folded them all into a single page and indexed
-    // one URL instead of 584. Emit a self-referential canonical for those two listing types,
-    // with the params in the same order sitemap:generate writes them so the URLs match byte
-    // for byte. sort_by / min_price / max_price are deliberately left out — that filter noise
-    // is what the layout default was guarding against, and it stays folded onto the base page.
-    $canonicalUrl = url()->current();
-    if (in_array($data['data_from'] ?? null, ['category', 'brand'], true) && !empty($data['id'])) {
-        $canonicalUrl = route('products', [
-            'id'        => $data['id'],
-            'data_from' => $data['data_from'],
-            'page'      => max(1, (int) ($data['page_no'] ?? 1)),
-        ]);
+    // ---- Listing SEO: title, description, H1, canonical, robots ----
+    // Every brand and category page used to share the title "Brand products" /
+    // "Category products", the site-wide fallback description and an H1 of "N items
+    // found" — 584 indexable pages with identical headings. Build them from the
+    // category/brand name instead. Prose is deliberately not passed through
+    // translate(), whose auto-inserter title-cases unseen keys (see home.blade.php).
+    $listingFrom = $data['data_from'] ?? 'latest';
+    $listingName = $data['brand_name'] ?? null;
+    $listingPage = max(1, (int) ($data['page_no'] ?? 1));
+    $siteSuffix = ' | Industrialsupply';
+    // The settings company name is stored lower-case ("Fidus india automation pvt. ltd"),
+    // which reads badly in a search snippet; use the storefront name the titles use.
+    $companyName = 'Industrialsupply';
+
+    $listingLabels = [
+        'latest' => 'Latest Products',
+        'featured' => 'Featured Products',
+        'featured_deal' => 'Featured Deals',
+        'discounted' => 'Discounted Products',
+        'top-rated' => 'Top Rated Products',
+        'best-selling' => 'Best Selling Products',
+        'most-favorite' => 'Most Popular Products',
+    ];
+
+    if ($listingFrom === 'category' && $listingName) {
+        $listingHeading = $listingName;
+        $listingTitle = $listingName . ' – Buy Online in India';
+        $listingDesc = 'Buy ' . $listingName . ' online at ' . $companyName . ': genuine industrial and automation parts, bulk pricing, quotes on request, Pan-India delivery.';
+    } elseif ($listingFrom === 'brand' && $listingName) {
+        $listingHeading = $listingName . ' Products';
+        $listingTitle = $listingName . ' Products – Buy Online in India';
+        $listingDesc = 'Shop genuine ' . $listingName . ' products at ' . $companyName . ': search by part number, get bulk pricing or a quote, with Pan-India delivery.';
+    } elseif ($listingFrom === 'search') {
+        $listingHeading = 'Search results for "' . ($data['name'] ?? '') . '"';
+        $listingTitle = $listingHeading;
+        $listingDesc = null;
+    } else {
+        $listingHeading = $listingLabels[$listingFrom] ?? 'Products';
+        $listingTitle = $listingHeading;
+        $listingDesc = $listingHeading . ' at ' . $companyName . ' — industrial, electrical and automation supplies with bulk pricing and Pan-India delivery.';
     }
+    if ($listingDesc) {
+        $listingDesc = \Illuminate\Support\Str::limit($listingDesc, 158);
+    }
+    if ($listingPage > 1) {
+        $listingTitle .= ' – Page ' . $listingPage;
+    }
+    $listingTitle .= $siteSuffix;
+
+    // Canonical: each listing points at itself, with only the params that define it, in
+    // the same order sitemap:generate writes them (id, data_from, page) so category and
+    // brand URLs match the sitemap byte for byte. sort_by / min_price / max_price are
+    // left out so those filter variants fold onto the base listing. (These used to fall
+    // back to bare /products, which returned a 500.)
+    $canonicalParams = [];
+    if (in_array($listingFrom, ['category', 'brand'], true) && !empty($data['id'])) {
+        $canonicalParams['id'] = $data['id'];
+    }
+    if ($listingFrom === 'search') {
+        $canonicalParams['name'] = $data['name'] ?? '';
+    }
+    $canonicalParams['data_from'] = $listingFrom;
+    $canonicalParams['page'] = $listingPage;
+    $canonicalUrl = route('products', $canonicalParams);
+
+    $shareImage = asset('storage/app/public/company') . '/' . ($web_config['web_logo']->value ?? '');
 @endphp
 
+@section('title', $listingTitle)
+@if($listingDesc)
+    @section('meta_description', $listingDesc)
+@endif
 @section('canonical', $canonicalUrl)
 
 @push('css_or_js')
-    <meta property="og:image" content="{{asset('storage/app/public/company')}}/{{$web_config['web_logo']}}"/>
-    <meta property="og:title" content="Products of {{$web_config['name']}} "/>
-    <meta property="og:url" content="{{env('APP_URL')}}">
-    <meta property="og:description" content="{!! substr($web_config['about']->value,0,100) !!}">
+    {{-- Internal search results are thin, endless duplicates: keep them out of the index but let links be followed. --}}
+    @if($listingFrom === 'search')
+        <meta name="robots" content="noindex, follow">
+    @endif
+    <meta property="og:type" content="website"/>
+    <meta property="og:image" content="{{ $shareImage }}"/>
+    <meta property="og:title" content="{{ $listingTitle }}"/>
+    <meta property="og:url" content="{{ $canonicalUrl }}">
+    @if($listingDesc)
+        <meta property="og:description" content="{{ $listingDesc }}">
+    @endif
 
-    <meta property="twitter:card" content="{{asset('storage/app/public/company')}}/{{$web_config['web_logo']}}"/>
-    <meta property="twitter:title" content="Products of {{$web_config['name']}}"/>
-    <meta property="twitter:url" content="{{env('APP_URL')}}">
-    <meta property="twitter:description" content="{!! substr($web_config['about']->value,0,100) !!}">
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:image" content="{{ $shareImage }}"/>
+    <meta name="twitter:title" content="{{ $listingTitle }}"/>
+    @if($listingDesc)
+        <meta name="twitter:description" content="{{ $listingDesc }}">
+    @endif
 
     <style>
         .headerTitle {
@@ -617,10 +678,11 @@
                         <div class="col-md-6 d-flex  align-items-center">
                             {{-- if need data from also --}}
                             {{-- <h1 class="h3 text-dark mb-0 headerTitle text-uppercase">{{\App\CPU\translate('product_by')}} {{$data['data_from']}} ({{ isset($brand_name) ? $brand_name : $data_from}})</h1> --}}
-                            <h1 class="{{Session::get('direction') === "rtl" ? 'mr-3' : 'ml-3'}}">
-
-                                <label id="price-filter-count"> {{$products->total()}} {{\App\CPU\translate('items found')}} </label>
-                            </h1>
+                            {{-- SEO: the H1 names the category/brand; the live item count (updated by the price filter) sits beside it. --}}
+                            <div class="{{Session::get('direction') === "rtl" ? 'mr-3' : 'ml-3'}}">
+                                <h1 class="h4 mb-0">{{ $listingHeading }}</h1>
+                                <label id="price-filter-count" class="mb-0"> {{$products->total()}} {{\App\CPU\translate('items found')}} </label>
+                            </div>
                         </div>
                         <div class="col-md-6 m-2 m-md-0 d-flex  align-items-center ">
 

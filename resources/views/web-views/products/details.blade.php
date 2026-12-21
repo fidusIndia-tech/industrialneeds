@@ -26,10 +26,28 @@
     }
 
     // Offer + rating figures.
-    $ldImage = $product->meta_image
-        ? asset('storage/app/public/product/meta') . '/' . $product->meta_image
-        : asset('storage/app/public/product/thumbnail') . '/' . $product->thumbnail;
-    $ldPrice = round((float) $product->unit_price, 2);
+    // Only advertise an image file that actually exists: products imported without a
+    // picture carry the placeholder name "def.png", which 404s. A broken image makes
+    // Google drop the product rich result, so fall back to the gallery, else omit it.
+    $ldImage = null;
+    $imgCandidates = [['product/meta', $product->meta_image], ['product/thumbnail', $product->thumbnail]];
+    foreach ((json_decode($product->images, true) ?: []) as $galleryImage) {
+        $imgCandidates[] = ['product', $galleryImage];
+    }
+    foreach ($imgCandidates as [$imgDir, $imgFile]) {
+        if (is_string($imgFile) && $imgFile !== '' && $imgFile !== 'def.png'
+            && \Illuminate\Support\Facades\Storage::disk('public')->exists($imgDir . '/' . $imgFile)) {
+            $ldImage = asset('storage/app/public/' . $imgDir) . '/' . $imgFile;
+            break;
+        }
+    }
+    // Social previews still need some image: use the company logo when the product has none.
+    $shareImage = $ldImage ?: asset('storage/app/public/company') . '/' . ($web_config['web_logo']->value ?? '');
+
+    // Price in the same currency, after the same discount, as the price shown on the page.
+    // unit_price is stored in USD; printing it raw under the INR currency code told Google
+    // a ₹3,627 product cost ₹44.78.
+    [$ldPrice, $ldHighPrice] = \App\CPU\Helpers::price_bounds($product);
     try { $ldCurrency = \App\CPU\Helpers::currency_code(); } catch (\Throwable $e) { $ldCurrency = 'INR'; }
     if (empty($ldCurrency)) { $ldCurrency = 'INR'; }
     $ldAvailability = ($product->current_stock > 0) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock';
@@ -42,9 +60,11 @@
         '@type' => 'Product',
         'name' => $product->name,
         'description' => $metaDescription,
-        'image' => $ldImage,
         'url' => $productUrl,
     ];
+    if ($ldImage) {
+        $productLd['image'] = $ldImage;
+    }
     if (!empty($product->product_code)) {
         $productLd['sku'] = $product->product_code;
         $productLd['mpn'] = $product->product_code;
@@ -52,14 +72,24 @@
     if ($brandName) {
         $productLd['brand'] = ['@type' => 'Brand', 'name' => $brandName];
     }
-    if ($ldPrice > 0) {
-        $productLd['offers'] = [
-            '@type' => 'Offer',
-            'priceCurrency' => $ldCurrency,
-            'price' => $ldPrice,
-            'availability' => $ldAvailability,
-            'url' => $productUrl,
-        ];
+    // Enquiry-only products (no unit_price) get no offer: there is no price to state.
+    if ($product->unit_price > 0 && $ldPrice > 0) {
+        $productLd['offers'] = $ldHighPrice > $ldPrice
+            ? [
+                '@type' => 'AggregateOffer',
+                'priceCurrency' => $ldCurrency,
+                'lowPrice' => $ldPrice,
+                'highPrice' => $ldHighPrice,
+                'availability' => $ldAvailability,
+                'url' => $productUrl,
+            ]
+            : [
+                '@type' => 'Offer',
+                'priceCurrency' => $ldCurrency,
+                'price' => $ldPrice,
+                'availability' => $ldAvailability,
+                'url' => $productUrl,
+            ];
     }
     if ($ldRatingCount > 0 && $ldRatingAvg > 0) {
         $productLd['aggregateRating'] = [
@@ -102,15 +132,9 @@
     @endif
     <!-- Viewport-->
 
-    @if($product['meta_image']!=null)
-        <meta property="og:image" content="{{asset("storage/app/public/product/meta")}}/{{$product->meta_image}}"/>
-        <meta property="twitter:card"
-              content="{{asset("storage/app/public/product/meta")}}/{{$product->meta_image}}"/>
-    @else
-        <meta property="og:image" content="{{asset("storage/app/public/product/thumbnail")}}/{{$product->thumbnail}}"/>
-        <meta property="twitter:card"
-              content="{{asset("storage/app/public/product/thumbnail/")}}/{{$product->thumbnail}}"/>
-    @endif
+    <meta property="og:image" content="{{ $shareImage }}"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:image" content="{{ $shareImage }}"/>
 
     @if($product['meta_title']!=null)
         <meta property="og:title" content="{{$product->meta_title}}"/>
@@ -779,14 +803,8 @@
 
                                 </div>
 
-                                @php($products_for_review = App\Model\Product::where('added_by',$product->added_by)->where('user_id',$product->user_id)->withCount('reviews')->get())
-
-                                <?php
-                                $total_reviews = 0;
-                                    foreach ($products_for_review as $item)
-                                       { $total_reviews += $item->reviews_count;
-                                       }
-                                ?>
+                                @php($seller_stats = \App\CPU\ProductManager::seller_stats($product->added_by, $product->user_id))
+                                @php($total_reviews = $seller_stats['reviews'])
                                 <div class="col-12 mt-2">
                                     <div class="row d-flex justify-content-between">
                                         <div class="col-6 ">
@@ -807,7 +825,7 @@
                                                 <div class="text-center">
                                                     <span style="color: {{$web_config['primary_color']}};font-weight: 700;
                                                     font-size: 26px;">
-                                                        {{$products_for_review->count()}}
+                                                        {{$seller_stats['products']}}
                                                     </span><br>
                                                     <span style="font-size: 12px;">
                                                         {{\App\CPU\translate('products')}}
@@ -848,14 +866,8 @@
 
                             </div>
 
-                            @php($products_for_review = App\Model\Product::where('added_by','admin')->where('user_id',$product->user_id)->withCount('reviews')->get())
-
-                            <?php
-                            $total_reviews = 0;
-                                foreach ($products_for_review as $item)
-                                   { $total_reviews += $item->reviews_count;
-                                   }
-                            ?>
+                            @php($seller_stats = \App\CPU\ProductManager::seller_stats('admin', $product->user_id))
+                            @php($total_reviews = $seller_stats['reviews'])
                             <div class="col-12 mt-2">
                                 <div class="row d-flex justify-content-between">
                                     <div class="col-6 ">
@@ -876,7 +888,7 @@
                                             <div class="text-center">
                                                 <span style="color: {{$web_config['primary_color']}};font-weight: 700;
                                                 font-size: 26px;">
-                                                    {{$products_for_review->count()}}
+                                                    {{$seller_stats['products']}}
                                                 </span><br>
                                                 <span style="font-size: 12px;">
                                                     {{\App\CPU\translate('products')}}

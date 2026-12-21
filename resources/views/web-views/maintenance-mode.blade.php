@@ -38,7 +38,7 @@
     <div class="row">
         <div class="col-12 mt-5">
             <center>
-                <img style="width: 350px!important;" src="{{asset('public/assets/front-end')}}/img/maintenance-mode.jpg">
+                <img alt="Maintenance" style="width: 350px!important;" src="{{asset('public/assets/front-end')}}/img/maintenance-mode.jpg">
                 <h1>{{\App\CPU\translate('Website is under Maintenance')}}.</h1><br>
                 <h5>{{\App\CPU\translate('Plese come back later')}}.</h5>
             </center>

@@ -1,12 +1,39 @@
 @extends('layouts.front-end.app')
 
-@section('title',$product['name'])
-
 @php
-    // ---- SEO data: real meta description, canonical and JSON-LD structured data ----
-    $companyName = $web_config['name']->value ?? config('app.name');
+    // ---- SEO data: title, H1, meta description, canonical and JSON-LD ----
+    // Storefront name, not the settings company name (stored lower-case as
+    // "Fidus india automation pvt. ltd", which reads badly in a search snippet).
+    $companyName = 'Industrialsupply';
     $brandName = optional($product->brand)->name;
     $productUrl = route('product', [$product->slug]);
+
+    // Category path, top level first (category_ids is JSON of {id, position}).
+    $catRefs = collect(json_decode($product->category_ids, true) ?: [])
+        ->filter(function ($c) { return isset($c['id'], $c['position']); })
+        ->sortBy('position');
+    $catNames = \App\Model\Category::whereIn('id', $catRefs->pluck('id'))->pluck('name', 'id');
+    $categoryPath = $catRefs->map(function ($c) use ($catNames) {
+        return isset($catNames[$c['id']]) ? ['id' => $c['id'], 'name' => $catNames[$c['id']]] : null;
+    })->filter()->values();
+    $leafCategory = optional($categoryPath->last())['name'];
+
+    // Most of the catalog is named by bare part number ("163115204"). Lead with the brand
+    // so the title, H1 and snippet say what the part is and who makes it.
+    $displayName = ($brandName && stripos($product->name, $brandName) === false)
+        ? $brandName . ' ' . $product->name
+        : $product->name;
+
+    // <title>: meta title (or brand + name), then the most specific category if the whole
+    // title still fits in ~70 characters, then the site name.
+    $titleBase = trim((string) $product->meta_title) !== '' ? trim($product->meta_title) : $displayName;
+    $titleSuffix = ' | ' . $companyName;
+    $pageTitle = $titleBase;
+    if ($leafCategory && stripos($titleBase, $leafCategory) === false
+        && mb_strlen($titleBase . ' – ' . $leafCategory . $titleSuffix) <= 70) {
+        $pageTitle .= ' – ' . $leafCategory;
+    }
+    $pageTitle .= $titleSuffix;
 
     // SEO keywords: name + MPN + brand. Built in PHP (not inline Blade @if) because
     // adjacent directives like @endif@if don't compile (Blade's \B@ word-boundary rule).
@@ -15,14 +42,24 @@
     if ($brandName) { $keywordParts[] = $brandName; }
     $metaKeywords = implode(', ', $keywordParts);
 
-    // Templated meta description (<=160 chars) — never the slug.
+    // Meta description (<=158 chars) — never the slug. The imported descriptions are one
+    // short line ("Wenglor 163115204 - Fibre Optic Cables."), so add a buying line.
+    $buyLine = 'Buy online at ' . $companyName . ': genuine part, bulk pricing, quotes on request, Pan-India delivery.';
     if (!empty($product->meta_description)) {
-        $metaDescription = \Illuminate\Support\Str::limit(trim(strip_tags($product->meta_description)), 158);
+        $metaLead = trim(preg_replace('/\s+/', ' ', strip_tags($product->meta_description)));
+        $metaDescription = mb_strlen($metaLead) < 100 ? $metaLead . ' ' . $buyLine : $metaLead;
     } else {
-        $descParts = [$product->name];
-        if (!empty($product->product_code)) { $descParts[] = 'MPN ' . $product->product_code; }
-        if ($brandName) { $descParts[] = 'by ' . $brandName; }
-        $metaDescription = \Illuminate\Support\Str::limit(trim(implode(' ', $descParts)) . ' — buy online at ' . $companyName . '.', 158);
+        $descParts = [$displayName];
+        if (!empty($product->product_code) && stripos($displayName, $product->product_code) === false) {
+            $descParts[] = '(MPN ' . $product->product_code . ')';
+        }
+        if ($leafCategory) { $descParts[] = '– ' . $leafCategory . '.'; }
+        $metaDescription = trim(implode(' ', $descParts), ' .') . '. ' . $buyLine;
+    }
+    // Keep it under ~155 characters, cut at a word boundary (Str::limit cuts mid-word and
+    // its "..." pushed snippets past 160).
+    if (mb_strlen($metaDescription) > 155) {
+        $metaDescription = rtrim(preg_replace('/\s+\S*$/u', '', mb_substr($metaDescription, 0, 154)), ' ,;:-–') . '…';
     }
 
     // Offer + rating figures.
@@ -58,7 +95,7 @@
     $productLd = [
         '@context' => 'https://schema.org',
         '@type' => 'Product',
-        'name' => $product->name,
+        'name' => $displayName,
         'description' => $metaDescription,
         'url' => $productUrl,
     ];
@@ -99,24 +136,20 @@
         ];
     }
 
-    // Breadcrumb: Home › [top-level category] › product (category_ids is JSON, so guard it).
+    // Breadcrumb: Home › category › sub-category › sub-sub-category › product. Category
+    // URLs are built like sitemap:generate builds them, so they match the canonicals.
     $crumbs = [['name' => \App\CPU\translate('Home'), 'item' => route('home')]];
-    foreach ((json_decode($product->category_ids, true) ?: []) as $c) {
-        if (isset($c['position'], $c['id']) && $c['position'] == 1) {
-            $catModel = \App\Model\Category::select('id', 'name')->find($c['id']);
-            if ($catModel) {
-                $crumbs[] = ['name' => $catModel->name, 'item' => url('/products?id=' . $catModel->id . '&data_from=category&page=1')];
-            }
-            break;
-        }
+    foreach ($categoryPath as $cat) {
+        $crumbs[] = ['name' => $cat['name'], 'item' => route('products', ['id' => $cat['id'], 'data_from' => 'category', 'page' => 1])];
     }
-    $crumbs[] = ['name' => $product->name, 'item' => $productUrl];
+    $crumbs[] = ['name' => $displayName, 'item' => $productUrl];
     $breadcrumbItems = [];
     foreach ($crumbs as $i => $crumb) {
         $breadcrumbItems[] = ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $crumb['name'], 'item' => $crumb['item']];
     }
     $breadcrumbLd = ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $breadcrumbItems];
 @endphp
+@section('title', $pageTitle)
 @section('meta_description', $metaDescription)
 @section('canonical', $productUrl)
 
@@ -136,25 +169,13 @@
     <meta name="twitter:card" content="summary_large_image"/>
     <meta name="twitter:image" content="{{ $shareImage }}"/>
 
-    @if($product['meta_title']!=null)
-        <meta property="og:title" content="{{$product->meta_title}}"/>
-        <meta property="twitter:title" content="{{$product->meta_title}}"/>
-    @else
-        <meta property="og:title" content="{{$product->name}}"/>
-        <meta property="twitter:title" content="{{$product->name}}"/>
-    @endif
-    <meta property="og:url" content="{{route('product',[$product->slug])}}">
-
-    @if($product['meta_description']!=null)
-        <meta property="twitter:description" content="{!! $product['meta_description'] !!}">
-        <meta property="og:description" content="{!! $product['meta_description'] !!}">
-    @else
-        <meta property="og:description"
-              content="@foreach(explode(' ',$product['name']) as $keyword) {{$keyword.' , '}} @endforeach">
-        <meta property="twitter:description"
-              content="@foreach(explode(' ',$product['name']) as $keyword) {{$keyword.' , '}} @endforeach">
-    @endif
-    <meta property="twitter:url" content="{{route('product',[$product->slug])}}">
+    {{-- Social tags: escaped ({{ }}), so a quote or inch mark in a description cannot break the attribute. --}}
+    <meta property="og:type" content="product"/>
+    <meta property="og:title" content="{{ $titleBase }}"/>
+    <meta name="twitter:title" content="{{ $titleBase }}"/>
+    <meta property="og:url" content="{{ $productUrl }}">
+    <meta property="og:description" content="{{ $metaDescription }}">
+    <meta name="twitter:description" content="{{ $metaDescription }}">
 
     <link rel="stylesheet" href="{{asset('public/assets/front-end/css/product-details.css')}}"/>
     <style>
@@ -470,7 +491,7 @@
             <!-- MIDDLE: Product information -->
             <div class="col-lg-5 col-md-7 col-12 ind-col-info" style="direction: {{ Session::get('direction') }}">
                 <div class="details">
-                            <h1 class="ind-pd-title mb-2">{{$product->name}}</h1>
+                            <h1 class="ind-pd-title mb-2">{{ $displayName }}</h1>
                             @if($product->product_code)
                                 <div class="ind-pd-partno mb-2">
                                     <span>{{\App\CPU\translate('Part Number')}}:</span> {{ $product->product_code }}
@@ -1274,7 +1295,7 @@
                             data-dismiss="modal">
                         <i class="fa fa-close"></i>
                     </button>
-                    <img class="element-center" id="attachment-view" src="">
+                    <img alt="" class="element-center" id="attachment-view" src="">
                 </div>
             </div>
         </div>

@@ -136,7 +136,7 @@
                               enctype="multipart/form-data">
                             <div class="row photoHeader">
                                 @csrf
-                                <img id="blah"
+                                <img alt="{{ \App\CPU\translate('profile') }}" id="blah"
                                      style=" border-radius: 50px; width: 50px!important;height: 50px!important;"
                                      class="rounded-circle border"
                                      onerror="this.src='{{asset('public/assets/front-end/img/image-place-holder.png')}}'"

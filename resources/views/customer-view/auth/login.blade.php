@@ -101,7 +101,7 @@
                                     </div>
                                     <div class="col-6 input-icons" style="background-color: #FFFFFF; border-radius: 5px;">
                                         <a onclick="javascript:re_captcha();">
-                                            <img src="{{ URL('/customer/auth/code/captcha/1') }}" class="input-field" id="default_recaptcha_id" style="display: inline;width: 90%; height: 75%">
+                                            <img alt="{{ \App\CPU\translate('captcha') }}" src="{{ URL('/customer/auth/code/captcha/1') }}" class="input-field" id="default_recaptcha_id" style="display: inline;width: 90%; height: 75%">
                                             <i class="tio-refresh icon"></i>
                                         </a>
                                     </div>

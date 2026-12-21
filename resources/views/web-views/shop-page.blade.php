@@ -367,7 +367,7 @@
                                             
                                             <div class="card-header p-1 flex-between" >
                                                 <div class="d-flex ">
-                                                    <img class="{{Session::get('direction') === "rtl" ? 'ml-2' : 'mr-2'}}" style="width: 20px; border-radius:5px;height:20px;"
+                                                    <img alt="" class="{{Session::get('direction') === "rtl" ? 'ml-2' : 'mr-2'}}" style="width: 20px; border-radius:5px;height:20px;"
                                                     onerror="this.src='{{asset('public/assets/front-end/img/image-place-holder.png')}}'"
                                                     src="{{asset('storage/app/public/category')}}/{{$category['icon']}}">
                                                     <label class="for-hover-lable" style="cursor: pointer"

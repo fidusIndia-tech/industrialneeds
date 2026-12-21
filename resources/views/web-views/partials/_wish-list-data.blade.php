@@ -94,7 +94,7 @@
                         <div class="row forPadding">
                             <div class="wishlist_product_img col-md-2 col-lg-2 col-sm-2">
                                 <a href="{{route('product',$product->slug)}}">
-                                    <img
+                                    <img alt="{{ $product['name'] }}" loading="lazy"
                                         src="{{\App\CPU\ProductManager::product_image_path('thumbnail')}}/{{$product['thumbnail']}}"
                                         >
                                 </a>

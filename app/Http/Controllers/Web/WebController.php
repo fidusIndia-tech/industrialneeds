@@ -642,6 +642,28 @@ class WebController extends Controller
     {
         $request['sort_by'] == null ? $request['sort_by'] == 'latest' : $request['sort_by'];
 
+        // Every branch below builds $query for one known data_from. Without one (bare
+        // /products, or ?search=x from an old link) none ran and the page died with a
+        // 500 — and listings declare /products as their canonical, so Google was being
+        // pointed at an error page. Fall back to the latest-products listing instead.
+        $listing_types = ['category', 'brand', 'latest', 'top-rated', 'best-selling', 'most-favorite',
+            'featured', 'featured_deal', 'search', 'discounted'];
+        if (!in_array($request['data_from'], $listing_types, true)) {
+            $request['data_from'] = 'latest';
+        }
+
+        // A category or brand that no longer exists is a real 404, not an error page or a
+        // redirect to the homepage (which Google reports as a soft 404).
+        $listing_owner = null;
+        if ($request['data_from'] == 'category') {
+            $listing_owner = Category::find((int) $request['id']);
+        } elseif ($request['data_from'] == 'brand') {
+            $listing_owner = Brand::active()->find((int) $request['id']);
+        }
+        if (in_array($request['data_from'], ['category', 'brand'], true) && !$listing_owner) {
+            abort(404);
+        }
+
         $porduct_data = Product::active()->with(['reviews']);
 
         if ($request['data_from'] == 'category') {
@@ -774,17 +796,9 @@ class WebController extends Controller
                 'view' => view('web-views.products._ajax-products', compact('products'))->render()
             ], 200);
         }
-        if ($request['data_from'] == 'category') {
-            $data['brand_name'] = Category::find((int)$request['id'])->name;
-        }
-        if ($request['data_from'] == 'brand') {
-            $brand_data = Brand::active()->find((int)$request['id']);
-            if($brand_data) {
-                $data['brand_name'] = $brand_data->name;
-            }else {
-                Toastr::warning(translate('not_found'));
-                return redirect('/');
-            }
+        if ($listing_owner) {
+            // Category or brand name: drives the page title, H1 and meta description.
+            $data['brand_name'] = $listing_owner->name;
         }
 
         return view('web-views.products.view', compact('products', 'data'), $data);

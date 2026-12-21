@@ -375,6 +375,32 @@ class ProductManager
         }
     }
 
+    /** TTL (seconds) for the per-seller product/review totals on the product page. */
+    const SELLER_STATS_TTL = 1800;  // 30 min
+
+    /**
+     * Product count and review total for one seller (or the in-house admin catalog),
+     * shown in the "seller info" box on every product page. Two COUNT queries, cached:
+     * the page used to hydrate every one of the seller's products (~47k for in-house)
+     * just to add these up, which made product pages take 4-17 seconds.
+     *
+     * @return array{products:int, reviews:int}
+     */
+    public static function seller_stats($addedBy, $userId)
+    {
+        $key = 'seller_stats_' . $addedBy . '_' . $userId;
+        return \Illuminate\Support\Facades\Cache::remember($key, self::SELLER_STATS_TTL, function () use ($addedBy, $userId) {
+            $productIds = Product::withoutGlobalScopes()
+                ->where('added_by', $addedBy)->where('user_id', $userId)->select('id');
+            return [
+                'products' => (int) Product::withoutGlobalScopes()
+                    ->where('added_by', $addedBy)->where('user_id', $userId)->count(),
+                // Review's 'active' global scope stays on, matching the old withCount('reviews').
+                'reviews' => (int) Review::whereIn('product_id', $productIds)->count(),
+            ];
+        });
+    }
+
     public static function get_product_review($id)
     {
         $reviews = Review::where('product_id', $id)

@@ -316,6 +316,16 @@ class Helpers
 
     public static function currency_converter($amount)
     {
+        return Helpers::set_symbol(Helpers::convert_amount($amount));
+    }
+
+    /**
+     * Convert a stored (USD-base) amount into the visitor's display currency, as a
+     * number. currency_converter() is this plus the currency symbol; structured data
+     * (JSON-LD offers) needs the bare number so it matches the price shown on the page.
+     */
+    public static function convert_amount($amount)
+    {
         $currency_model = Helpers::get_business_settings('currency_model');
         if ($currency_model == 'multi_currency') {
             if (session()->has('usd')) {
@@ -330,7 +340,7 @@ class Helpers
             $rate = 1;
         }
 
-        return Helpers::set_symbol(round($amount * $rate, 2));
+        return round($amount * $rate, 2);
     }
 
     public static function language_load()
@@ -350,12 +360,18 @@ class Helpers
         return $amount;
     }
 
-    public static function get_price_range($product)
+    /**
+     * Lowest and highest selling price across a product's variations, after discount,
+     * converted to the display currency (numbers, no symbol).
+     *
+     * @return array{0: float, 1: float}
+     */
+    public static function price_bounds($product)
     {
         $lowest_price = $product->unit_price;
         $highest_price = $product->unit_price;
 
-        foreach (json_decode($product->variation) as $key => $variation) {
+        foreach (json_decode($product->variation) ?: [] as $variation) {
             if ($lowest_price > $variation->price) {
                 $lowest_price = round($variation->price, 2);
             }
@@ -364,8 +380,17 @@ class Helpers
             }
         }
 
-        $lowest_price = Helpers::currency_converter($lowest_price - Helpers::get_product_discount($product, $lowest_price));
-        $highest_price = Helpers::currency_converter($highest_price - Helpers::get_product_discount($product, $highest_price));
+        return [
+            Helpers::convert_amount($lowest_price - Helpers::get_product_discount($product, $lowest_price)),
+            Helpers::convert_amount($highest_price - Helpers::get_product_discount($product, $highest_price)),
+        ];
+    }
+
+    public static function get_price_range($product)
+    {
+        [$lowest, $highest] = Helpers::price_bounds($product);
+        $lowest_price = Helpers::set_symbol($lowest);
+        $highest_price = Helpers::set_symbol($highest);
 
         if ($lowest_price == $highest_price) {
             return $lowest_price;

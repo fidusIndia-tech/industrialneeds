@@ -46,7 +46,7 @@
                             <div class="media d-block d-sm-flex text-center text-sm-left">
                                 <a class="d-inline-block mx-auto mr-sm-4"
                                    href="{{route('product',$productDetails->slug)}}" style="width: 10rem;">
-                                    <img
+                                    <img alt="{{ $productDetails['name'] ?? '' }}" loading="lazy"
                                         onerror="this.src='{{asset('public/assets/front-end/img/image-place-holder.png')}}'"
                                         src="{{\App\CPU\ProductManager::product_image_path('thumbnail')}}/{{$productDetails['thumbnail']}}">
                                 </a>

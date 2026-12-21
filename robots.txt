@@ -12,6 +12,8 @@ Disallow: /wishlists
 Disallow: /user-account
 Disallow: /searched-products
 Disallow: /search-shop
-Crawl-delay: 20
+Disallow: /lang/
+Disallow: /quote/
+Disallow: /track-order
 
 Sitemap: https://industrialsupply.in/sitemap.xml

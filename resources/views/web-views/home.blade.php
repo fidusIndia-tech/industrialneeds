@@ -833,7 +833,7 @@
             <div class="col-12 pl-0 pr-0">
                 <a href="{{$main_section_banner->url}}"
                     style="cursor: pointer;">
-                    <img class="d-block footer_banner_img" style="width: 100%;border-radius: 5px;height: auto !important;"
+                    <img alt="{{ \App\CPU\translate('banner') }}" loading="lazy" class="d-block footer_banner_img" style="width: 100%;border-radius: 5px;height: auto !important;"
                             onerror="this.src='{{asset('public/assets/front-end/img/image-place-holder.png')}}'"
                             src="{{asset('storage/app/public/banner')}}/{{$main_section_banner['photo']}}">
                 </a>
@@ -981,7 +981,7 @@
                 <div class="col-md-6 mt-2 mt-md-0">
                     <a href="{{$banner->url}}"
                         style="cursor: pointer;">
-                         <img class="" style="width: 100%; border-radius:5px;height:auto;"
+                         <img alt="{{ \App\CPU\translate('banner') }}" loading="lazy" class="" style="width: 100%; border-radius:5px;height:auto;"
                               onerror="this.src='{{asset('public/assets/front-end/img/image-place-holder.png')}}'"
                               src="{{asset('storage/app/public/banner')}}/{{$banner['photo']}}">
                      </a>

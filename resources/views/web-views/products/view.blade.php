@@ -43,7 +43,7 @@
         $listingDesc = $listingHeading . ' at ' . $companyName . ' — industrial, electrical and automation supplies with bulk pricing and Pan-India delivery.';
     }
     if ($listingDesc) {
-        $listingDesc = \Illuminate\Support\Str::limit($listingDesc, 158);
+        $listingDesc = \Illuminate\Support\Str::limit($listingDesc, 155);
     }
     if ($listingPage > 1) {
         $listingTitle .= ' – Page ' . $listingPage;

@@ -1,7 +1,7 @@
 @extends('errors::minimal')
 
-{{--@section('title', __('Not Found'))
-@section('code', '404')--}}
+{{-- The layout prints @yield('title'); left unset, every 404 had an empty <title>. --}}
+@section('title', 'Page Not Found | Industrialsupply')
 
 @section('message')
     <style>

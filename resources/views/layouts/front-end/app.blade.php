@@ -22,14 +22,55 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       gtag('config', 'G-N8CEH1HWD8');
     </script>
     <!-- End Google tag (gtag.js) -->
-    <title>
-        @yield('title')
-    </title>
-    {{-- SEO: per-page meta description (pages set @section('meta_description')); generic fallback otherwise --}}
+    @php
+        // ---- Site-wide SEO defaults (pages can still set their own sections) ----
+        // Title: every page ends in the storefront name exactly once. Several static pages
+        // appended the lower-case settings name (" - Fidus india automation pvt. ltd").
+        $seoSite = 'Industrialsupply';
+        $seoTitle = trim(html_entity_decode(trim($__env->yieldContent('title')), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $seoCompany = $web_config['name']->value ?? '';
+        if ($seoCompany !== '' && \Illuminate\Support\Str::endsWith(mb_strtolower($seoTitle), mb_strtolower(' - ' . $seoCompany))) {
+            $seoTitle = trim(mb_substr($seoTitle, 0, mb_strlen($seoTitle) - mb_strlen(' - ' . $seoCompany)));
+        }
+        if (stripos($seoTitle, $seoSite) === false) {
+            $seoTitle = $seoTitle === '' ? $seoSite : $seoTitle . ' | ' . $seoSite;
+        }
+
+        // Description for pages that don't set one.
+        $seoDescriptions = [
+            'about-us' => 'About Industrialsupply by Fidus India Automation: a B2B source for industrial, electrical and automation parts from leading brands, delivered across India.',
+            'contacts' => 'Contact Industrialsupply for product enquiries, bulk pricing and quotations on industrial, electrical and automation parts. Call, email or WhatsApp us.',
+            'terms' => 'Terms and conditions for buying industrial, electrical and automation supplies from Industrialsupply.',
+            'privacy-policy' => 'How Industrialsupply collects, uses and protects your personal information when you browse, request quotes or order.',
+            'refund-policy' => 'Return, exchange and refund policy for orders placed on Industrialsupply.',
+            'shipping-policy' => 'Shipping policy for Industrialsupply orders: dispatch times, delivery coverage across India and charges.',
+            'cancelation' => 'How to cancel an order placed on Industrialsupply, and when cancellation is possible.',
+            'helpTopic' => 'Answers to common questions about ordering, quotations, payment and delivery at Industrialsupply.',
+            'brands' => 'Browse all brands available at Industrialsupply: genuine industrial, electrical and automation products from leading manufacturers.',
+            'categories' => 'Browse all product categories at Industrialsupply: automation, electrical, sensors, motors, pneumatics, tools, safety and more.',
+            'sellers' => 'Sellers on Industrialsupply offering industrial, electrical and automation supplies.',
+        ];
+        $seoPath = trim(request()->path(), '/');
+        $seoDescription = $seoDescriptions[$seoPath]
+            ?? 'Industrial, electrical and automation supplies online at Industrialsupply: genuine parts by brand, bulk pricing, quotes and Pan-India delivery.';
+
+        // Private and transactional pages (account, cart, checkout, payment, auth) carry
+        // nothing worth indexing; keep them out of search while links stay followed.
+        $seoNoindex = request()->is(
+            'customer/*', 'account-*', 'user-account*', 'checkout-*', 'shop-cart', 'wishlists',
+            'track-order*', 'order*', 'quote/*', 'payment-*', 'refund-request/*', 'refund-details/*', 'support-ticket*',
+            'chat-*', 'messages', 'generate-invoice/*', 'authentication-failed', 'maintenance-mode', 'loyalty'
+        );
+    @endphp
+    <title>{{ $seoTitle }}</title>
+    {{-- SEO: per-page meta description (pages set @section('meta_description')); per-path default otherwise --}}
     @hasSection('meta_description')
         <meta name="description" content="@yield('meta_description')">
     @else
-        <meta name="description" content="{{ $web_config['name']->value ?? config('app.name') }} — industrial, MRO & B2B supplies: tools, equipment, electrical and electronic components. Browse genuine parts by brand and category.">
+        <meta name="description" content="{{ $seoDescription }}">
+    @endif
+    @if($seoNoindex)
+        <meta name="robots" content="noindex, follow">
     @endif
     {{-- SEO: canonical URL. Pages may override via @section('canonical'); default drops query strings to avoid duplicate-content dilution from sort/currency params --}}
     <link rel="canonical" href="@yield('canonical', url()->current())">
@@ -697,7 +738,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             fbq('track', 'PageView');
             </script>
             <noscript>
-            <img height="1" width="1" style="display:none"
+            <img alt="" height="1" width="1" style="display:none"
                 src="https://www.facebook.com/tr?id={your-pixel-id-goes-here}&ev=PageView&noscript=1"/>
             </noscript>
         <!-- End Facebook Pixel Code -->
@@ -730,7 +771,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <div class="col-12" style="margin-top:10rem;position: fixed;z-index: 9999;">
             <div id="loading" style="display: none;">
                <center>
-                <img width="200"
+                <img alt="{{ \App\CPU\translate('loading') }}" width="200"
                      src="{{asset('storage/app/public/company')}}/{{\App\CPU\Helpers::get_business_settings('loader_gif')}}"
                      onerror="this.src='{{asset('public/assets/front-end/img/loader.gif')}}'">
                </center>
@@ -1260,11 +1301,17 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         }
     });
 
-    const img = document.getElementByTagName("img")
-    img.addEventListener("error", function (event) {
-        event.target.src = '{{asset('public/assets/front-end/img/image-place-holder.png')}}';
-        event.onerror = null
-    })
+    // Swap any broken image for the placeholder. This used getElementByTagName (no
+    // such function), which threw on every page so the fallback never ran. Listening in
+    // the capture phase also covers images added later by AJAX; the dataset flag stops
+    // a missing placeholder from looping.
+    document.addEventListener('error', function (event) {
+        var el = event.target;
+        if (el && el.tagName === 'IMG' && !el.dataset.fallback) {
+            el.dataset.fallback = '1';
+            el.src = '{{asset('public/assets/front-end/img/image-place-holder.png')}}';
+        }
+    }, true);
 
     function route_alert(route, message) {
         Swal.fire({

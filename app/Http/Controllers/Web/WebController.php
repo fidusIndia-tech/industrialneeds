@@ -625,8 +625,9 @@ class WebController extends Controller
         if ($payload == null) {
             // Don't persist a negative lookup (a product with this slug may be created later).
             Cache::forget($cacheKey);
-            Toastr::error(translate('not_found'));
-            return back();
+            // A real 404: redirecting to the previous page (the homepage, for a crawler)
+            // made Google report every deleted or unpublished product as a soft 404.
+            abort(404);
         }
 
         return view('web-views.products.details', [

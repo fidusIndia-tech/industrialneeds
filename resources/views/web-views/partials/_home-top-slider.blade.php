@@ -141,6 +141,8 @@
 </div>
 
 
+{{-- Pushed to the layout's script stack: inline here it ran before jQuery loaded ("$ is not defined"). --}}
+@push('script')
 <script>
     $(function () {
         $('.list-group-item').on('click', function () {
@@ -150,3 +152,4 @@
         });
     });
 </script>
+@endpush

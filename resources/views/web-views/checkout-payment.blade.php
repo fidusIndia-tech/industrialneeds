@@ -44,7 +44,7 @@
                                     <div class="card-body" style="height: 100px">
                                         <form action="{{route('checkout-complete',['payment_method'=>'cash_on_delivery'])}}" method="get" class="needs-validation">
                                             <button class="btn btn-block click-if-alone" type="submit">
-                                                <img width="150" style="margin-top: -10px"
+                                                <img alt="Cash on delivery" width="150" style="margin-top: -10px"
                                                      src="{{asset('public/assets/front-end/img/cod.png')}}"/>
                                             </button>
                                         </form>
@@ -67,7 +67,7 @@
                                                 <button class="btn btn-block click-if-alone" type="submit"
                                                     data-toggle="modal" data-target="#wallet_submit_button">
                                                 
-                                                    <img width="150" style="margin-top: -10px"
+                                                    <img alt="Wallet" width="150" style="margin-top: -10px"
                                                         src="{{asset('public/assets/front-end/img/wallet.png')}}"/>
                                                 </button>
                                             </form>
@@ -84,7 +84,7 @@
                                             <form action="{{ url('/pay-ssl') }}" method="POST" class="needs-validation">
                                                 <input type="hidden" value="{{ csrf_token() }}" name="_token"/>
                                                 <button class="btn btn-block click-if-alone" type="submit">
-                                                    <img width="150"
+                                                    <img alt="SSLCommerz" width="150"
                                                         src="{{asset('public/assets/front-end/img/sslcomz.png')}}"/>
                                                 </button>
                                             </form>
@@ -102,7 +102,7 @@
                                                 action="{{route('pay-paypal')}}">
                                                 {{ csrf_field() }}
                                                 <button class="btn btn-block click-if-alone" type="submit">
-                                                    <img width="150"
+                                                    <img alt="PayPal" width="150"
                                                         src="{{asset('public/assets/front-end/img/paypal.png')}}"/>
                                                 </button>
                                             </form>
@@ -120,7 +120,7 @@
                                         <div class="card-body" style="height: 100px">
                                             <button class="btn btn-block click-if-alone" type="button" id="checkout-button">
                                                 {{-- <i class="czi-card"></i> {{\App\CPU\translate('Credit / Debit card ( Stripe )')}} --}}
-                                                <img width="150"
+                                                <img alt="Stripe" width="150"
                                                 src="{{asset('public/assets/front-end/img/stripe.png')}}"/>
                                             </button>
                                             <script type="text/javascript">
@@ -176,7 +176,7 @@
                                             </form>
                                             <button class="btn btn-block click-if-alone" type="button"
                                                     onclick="$('.razorpay-payment-button').click()">
-                                                <img width="150"
+                                                <img alt="Razorpay" width="150"
                                                     src="{{asset('public/assets/front-end/img/razor.png')}}"/>
                                             </button>
                                         </div>
@@ -220,7 +220,7 @@
                                             </form>
                                             <button class="btn btn-block click-if-alone" type="button"
                                                     onclick="$('.paystack-payment-button').click()">
-                                                <img width="100"
+                                                <img alt="Paystack" width="100"
                                                     src="{{asset('public/assets/front-end/img/paystack.png')}}"/>
                                             </button>
                                         </div>
@@ -261,7 +261,7 @@
 
                                             <button class="btn btn-block click-if-alone" type="button"
                                                     onclick="document.order.submit()">
-                                                <img width="100"
+                                                <img alt="senangPay" width="100"
                                                     src="{{asset('public/assets/front-end/img/senangpay.png')}}"/>
                                             </button>
                                         </div>
@@ -278,7 +278,7 @@
                                                 action="{{route('paymob-credit')}}">
                                                 {{ csrf_field() }}
                                                 <button class="btn btn-block click-if-alone" type="submit">
-                                                    <img width="150"
+                                                    <img alt="Paymob" width="150"
                                                         src="{{asset('public/assets/front-end/img/paymob.png')}}"/>
                                                 </button>
                                             </form>
@@ -294,7 +294,7 @@
                                         <div class="card-body" style="height: 100px">
                                             <button class="btn btn-block click-if-alone" id="bKash_button"
                                                     onclick="BkashPayment()">
-                                                <img width="100" src="{{asset('public/assets/front-end/img/bkash.png')}}"/>
+                                                <img alt="bKash" width="100" src="{{asset('public/assets/front-end/img/bkash.png')}}"/>
                                             </button>
                                         </div>
                                     </div>
@@ -309,7 +309,7 @@
                                             <button class="btn btn-block click-if-alone"
                                                     onclick="location.href='{{route('paytabs-payment')}}'"
                                                     style="margin-top: -11px">
-                                                <img width="150"
+                                                <img alt="PayTabs" width="150"
                                                     src="{{asset('public/assets/front-end/img/paytabs.png')}}"/>
                                             </button>
                                         </div>
@@ -323,7 +323,7 @@
                                     <div class="card">
                                         <div class="card-body" style="height: 100px">
                                             <button class="btn btn-block" onclick="location.href='{{route('fawry')}}'" style="margin-top: -11px">
-                                                <img width="150" src="{{asset('public/assets/front-end/img/fawry.svg')}}"/>
+                                                <img alt="Fawry" width="150" src="{{asset('public/assets/front-end/img/fawry.svg')}}"/>
                                             </button>
                                         </div>
                                     </div>
@@ -336,7 +336,7 @@
                                     <div class="card">
                                         <div class="card-body pt-2" style="height: 100px">
                                             <a class="btn btn-block click-if-alone" href="{{route('mercadopago.index')}}">
-                                                <img width="150"
+                                                <img alt="Mercado Pago" width="150"
                                                     src="{{asset('public/assets/front-end/img/MercadoPago_(Horizontal).svg')}}"/>
                                             </a>
                                         </div>
@@ -353,7 +353,7 @@
                                                 {{ csrf_field() }}
 
                                                 <button class="btn btn-block click-if-alone" type="submit">
-                                                    <img width="200"
+                                                    <img alt="Flutterwave" width="200"
                                                         src="{{asset('public/assets/front-end/img/fluterwave.png')}}"/>
                                                 </button>
                                             </form>
@@ -368,7 +368,7 @@
                                     <div class="card">
                                         <div class="card-body" style="height: 100px">
                                             <a class="btn btn-block click-if-alone" href="{{route('paytm-payment')}}">
-                                                <img style="max-width: 150px; margin-top: -10px"
+                                                <img alt="Paytm" style="max-width: 150px; margin-top: -10px"
                                                     src="{{asset('public/assets/front-end/img/paytm.png')}}"/>
                                             </a>
                                         </div>
@@ -382,7 +382,7 @@
                                     <div class="card">
                                         <div class="card-body" style="height: 100px">
                                             <a class="btn btn-block click-if-alone" href="{{route('liqpay-payment')}}">
-                                                <img style="max-width: 150px; margin-top: 0px"
+                                                <img alt="LiqPay" style="max-width: 150px; margin-top: 0px"
                                                     src="{{asset('public/assets/front-end/img/liqpay4.png')}}"/>
                                             </a>
                                         </div>
@@ -411,7 +411,7 @@
                     </div>
                     
                     <div class="col-md-12">
-                         <img src="{{asset('public/assets/front-end/img/phonePayQr.jpeg')}}" style="max-width: 300px; border: 1px solid #ddd; padding: 10px; border-radius: 8px;"/>
+                         <img alt="PhonePe QR code" src="{{asset('public/assets/front-end/img/phonePayQr.jpeg')}}" style="max-width: 300px; border: 1px solid #ddd; padding: 10px; border-radius: 8px;"/>
                     </div>  
                     
                     <div class="col-md-12 mt-3">

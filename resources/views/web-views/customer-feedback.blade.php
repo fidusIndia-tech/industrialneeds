@@ -1,6 +1,6 @@
 @extends('layouts.front-end.app')
 
-@section('title',\App\CPU\translate('customer-feedback'))
+@section('title',\App\CPU\translate('Customer Feedback'))
 
 @push('css_or_js')
     <meta property="og:image" content="{{asset('storage/app/public/company')}}/{{$web_config['web_logo']->value}}"/>
@@ -118,7 +118,7 @@
                                 </div>
                                 <div class="col-6 input-icons" style="border-radius: 5px;">
                                     <a onclick="javascript:re_captcha();">
-                                        <img src="{{ URL('/contact/code/captcha/1') }}" class="input-field" id="default_recaptcha_id" style="display: inline;width: 90%;height: auto;">
+                                        <img alt="{{ \App\CPU\translate('captcha') }}" src="{{ URL('/contact/code/captcha/1') }}" class="input-field" id="default_recaptcha_id" style="display: inline;width: 90%;height: auto;">
                                         <i class="tio-refresh icon"></i>
                                     </a>
                                 </div>

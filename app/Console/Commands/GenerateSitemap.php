@@ -53,10 +53,20 @@ class GenerateSitemap extends Command
         $urls = [];
         $urls[] = $this->urlEntry($base . '/', $today, 'daily', '1.0');
 
+        // Indexable static pages (all return 200 with their own title and description).
+        foreach (['brands', 'categories', 'about-us', 'contacts', 'helpTopic', 'terms', 'privacy-policy',
+                     'refund-policy', 'shipping-policy', 'cancelation'] as $path) {
+            $urls[] = $this->urlEntry($base . '/' . $path, null, 'monthly', '0.4');
+        }
+
         Category::withoutGlobalScope('translate')
             ->select('id', 'updated_at')->orderBy('id')
             ->chunk(2000, function ($categories) use (&$urls, $base) {
                 foreach ($categories as $category) {
+                    // An empty category is a thin page; leave it out until it has products.
+                    if (!Product::withoutGlobalScope('translate')->active()->inCategory($category->id)->exists()) {
+                        continue;
+                    }
                     $loc = $base . '/products?id=' . $category->id . '&data_from=category&page=1';
                     $urls[] = $this->urlEntry($loc, optional($category->updated_at)->format('Y-m-d'), 'weekly', '0.8');
                 }

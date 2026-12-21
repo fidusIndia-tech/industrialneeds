@@ -395,6 +395,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                             @if($data['status']==1)
                                 <a role="menuitem"
                                    class="lang-dropdown-item {{ $data['code']==$local ? 'is-selected' : '' }}"
+                                   rel="nofollow"
                                    href="{{route('lang',[$data['code']])}}">
                                     <img class="lang-flag" width="20"
                                          src="{{asset('public/assets/front-end')}}/img/flags/{{$data['code']}}.png"
@@ -477,7 +478,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                                aria-expanded="false">
                                 <div class="navbar-tool-icon-box bg-secondary">
                                     <div class="navbar-tool-icon-box bg-secondary">
-                                        <img style="width: 40px;height: 40px"
+                                        <img alt="{{ \App\CPU\translate('profile') }}" style="width: 40px;height: 40px"
                                              src="{{asset('storage/app/public/profile/'.auth('customer')->user()->image)}}"
                                              onerror="this.src='{{asset('public/assets/front-end/img/image-place-holder.png')}}'"
                                              class="img-profile rounded-circle">
@@ -589,7 +590,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                                                    <?php if ($category->childes->count() > 0) echo "data-toggle='dropdown'"?> href="javascript:"
                                                    onclick="location.href='{{route('products',['id'=> $category['id'],'data_from'=>'category','page'=>1])}}'">
                                                     <div>
-                                                        <img
+                                                        <img alt=""
                                                             src="{{asset("storage/app/public/category/$category->icon")}}"
                                                             onerror="this.src='{{asset('public/assets/front-end/img/image-place-holder.png')}}'"
                                                             style="width: 18px; height: 18px; ">
@@ -655,7 +656,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                                                <?php if ($category->childes->count() > 0) echo "data-toggle='dropdown'"?> href="javascript:"
                                                onclick="location.href='{{route('products',['id'=> $category['id'],'data_from'=>'category','page'=>1])}}'">
                                                 <div>
-                                                    <img src="{{asset("storage/app/public/category/$category->icon")}}"
+                                                    <img alt="" src="{{asset("storage/app/public/category/$category->icon")}}"
                                                          onerror="this.src='{{asset('public/assets/front-end/img/image-place-holder.png')}}'"
                                                          style="width: 18px; height: 18px; ">
                                                     <span
@@ -732,7 +733,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                                     <li class="dropdown ind-mnav-item">
                                         <a class="ind-mnav-link"
                                            href="{{route('products',['id'=> $category['id'],'data_from'=>'category','page'=>1])}}">
-                                            <img src="{{asset("storage/app/public/category/$category->icon")}}"
+                                            <img alt="" src="{{asset("storage/app/public/category/$category->icon")}}"
                                                  onerror="this.src='{{asset('public/assets/front-end/img/image-place-holder.png')}}'"
                                                  style="width: 18px; height: 18px; ">
                                             <span
